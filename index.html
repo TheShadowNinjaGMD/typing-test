@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tempo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230071e3'/%3E%3Cpath fill='white' transform='translate(3.6 3.6) scale(.7)' d='M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one centered column. Header, three segmented option groups, live stats, a three-line typing stage; results replace the stage when a test ends. */
+:root {
+  --bg: #fbfbfd;
+  --surface: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --untyped: #7e7e84;
+  --line: #e5e5ea;
+  --fill: #ececf0;
+  --tile: #f5f5f7;
+  --seg-on: #ffffff;
+  --accent: #0071e3;
+  --on-accent: #ffffff;
+  --bad: #e0301e;
+  --warn: #c28a00;
+  --good: #1a9a3c;
+  --veil: rgba(255, 255, 255, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 40px rgba(0, 0, 0, 0.06);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --fg: #f5f5f7;
+    --muted: #98989d;
+    --untyped: #7a7a80;
+    --line: #2c2c2e;
+    --fill: #2c2c2e;
+    --tile: #2c2c2e;
+    --seg-on: #636366;
+    --accent: #2997ff;
+    --on-accent: #00101f;
+    --bad: #ff6961;
+    --warn: #ffd60a;
+    --good: #30d158;
+    --veil: rgba(28, 28, 30, 0.6);
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --fg: #f5f5f7;
+  --muted: #98989d;
+  --untyped: #7a7a80;
+  --line: #2c2c2e;
+  --fill: #2c2c2e;
+  --tile: #2c2c2e;
+  --seg-on: #636366;
+  --accent: #2997ff;
+  --on-accent: #00101f;
+  --bad: #ff6961;
+  --warn: #ffd60a;
+  --good: #30d158;
+  --veil: rgba(28, 28, 30, 0.6);
+  --shadow: none;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.wrap { max-width: 860px; margin: 0 auto; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+.logo .i { width: 20px; height: 20px; }
+.best { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.best .i { width: 18px; height: 18px; }
+.best b { color: var(--fg); font-weight: 600; }
+
+/* options */
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px 24px; align-items: start; transition: opacity 0.25s; }
+.lab { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.lab .i { width: 16px; height: 16px; }
+.seg { display: flex; gap: 2px; padding: 2px; background: var(--fill); border-radius: 10px; }
+.seg button { flex: 1; min-width: 0; min-height: 32px; border: 0; background: none; border-radius: 8px; padding: 7px 8px; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; transition: background 0.15s, box-shadow 0.15s; }
+.seg button[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+.hint { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+body.running .controls { opacity: 0.3; pointer-events: none; }
+
+/* live stats */
+.live { display: flex; gap: clamp(24px, 6vw, 56px); margin: 36px 4px 14px; }
+.num { font-size: clamp(30px, 6vw, 44px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cap { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* typing card */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: clamp(20px, 4vw, 40px); }
+.stage { position: relative; cursor: text; }
+.viewport { height: 5.4em; overflow: hidden; font-size: clamp(20px, 3.6vw, 28px); line-height: 1.8; }
+.words { position: relative; transition: transform 0.15s ease; user-select: none; -webkit-user-select: none; }
+.w { display: inline-block; vertical-align: top; margin-right: 0.3em; }
+.c { display: inline-block; vertical-align: top; color: var(--untyped); }
+.c.ok { color: var(--fg); }
+.c.bad, .c.x { color: var(--bad); }
+.c.fix { color: var(--warn); }
+.c.perf { color: var(--good); }
+.legend { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+.w.err { background: linear-gradient(var(--bad), var(--bad)) no-repeat 0 88% / 100% 2px; }
+.caret { position: absolute; left: 0; top: 0; width: 2px; height: 1em; border-radius: 1px; background: var(--accent); pointer-events: none; transition: left 0.09s ease, top 0.09s ease; }
+body:not(.running) .caret { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.veil { position: absolute; inset: -6px; display: none; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: var(--veil); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--muted); font-size: 15px; font-weight: 500; }
+.stage.unfocused .veil { display: flex; }
+.hid { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; font-size: 16px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; color: var(--muted); font-size: 13px; }
+kbd { font: 500 12px var(--font); background: var(--fill); color: var(--muted); padding: 3px 7px; border-radius: 6px; }
+.ghost { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+.ghost:hover { background: var(--fill); }
+.ghost .i { width: 18px; height: 18px; }
+
+/* results */
+.res-top { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 16px; }
+.big { font-size: clamp(64px, 16vw, 112px); font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.unit { padding-bottom: 10px; color: var(--muted); font-size: 15px; }
+.badge { align-self: center; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 28px; }
+.tile { background: var(--tile); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.tile b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile span { font-size: 12px; color: var(--muted); }
+.chartwrap { margin-top: 28px; }
+.chart svg { display: block; }
+.ax { fill: var(--muted); font: 11px var(--font); }
+.gl { stroke: var(--line); stroke-width: 1; fill: none; }
+.ln { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ar { fill: var(--accent); fill-opacity: 0.12; stroke: none; }
+.dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 28px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 11px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.btn .i { width: 20px; height: 20px; }
+
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+html{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-kb" viewBox="0 0 24 24"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 24 24"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 9h16v2H4zm0 4h10v2H4z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand"><span class="logo"><svg class="i" aria-hidden="true"><use href="#i-kb"/></svg></span>Tempo</h1>
+    <div class="best" title="Best score for the current settings"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span>Best <b id="best">—</b></span></div>
+  </header>
+
+  <section class="controls" aria-label="Test options">
+    <div>
+      <div class="lab"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg>Words</div>
+      <div class="seg" id="seg-words" role="group" aria-label="Number of words"></div>
+    </div>
+    <div>
+      <div class="lab"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Time limit</div>
+      <div class="seg" id="seg-time" role="group" aria-label="Time limit"></div>
+    </div>
+    <div>
+      <div class="lab"><svg class="i" aria-hidden="true"><use href="#i-speed"/></svg>Difficulty</div>
+      <div class="seg" id="seg-level" role="group" aria-label="Difficulty"></div>
+      <p class="hint" id="lvlhint"></p>
+    </div>
+  </section>
+
+  <section class="live" id="live" aria-live="off">
+    <div><div class="num" id="v-time">0:00</div><div class="cap" id="c-time">Elapsed</div></div>
+    <div><div class="num" id="v-wpm">0</div><div class="cap">WPM</div></div>
+    <div><div class="num" id="v-words">0</div><div class="cap">Words</div></div>
+  </section>
+
+  <main class="card">
+    <div id="test">
+      <div class="stage unfocused" id="stage">
+        <div class="viewport"><div class="words" id="words"></div></div>
+        <div class="veil"><svg class="i" aria-hidden="true"><use href="#i-kb"/></svg>Click here or start typing</div>
+        <input class="hid" id="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Typing input">
+      </div>
+      <div class="foot">
+        <span class="legend"><span><i style="background:var(--good)"></i>Clean</span><span><i style="background:var(--warn)"></i>Corrected</span><span><i style="background:var(--bad)"></i>Wrong</span><span><kbd>Esc</kbd> restarts</span></span>
+        <button class="ghost" id="restart" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Restart</button>
+      </div>
+    </div>
+
+    <div id="results" hidden>
+      <div class="res-top">
+        <div class="big" id="r-wpm">0</div>
+        <div class="unit" id="r-sub">words per minute</div>
+        <span class="badge" id="r-best" hidden>New best</span>
+      </div>
+      <div class="grid">
+        <div class="tile"><b id="r-acc">0%</b><span>Accuracy</span></div>
+        <div class="tile"><b id="r-raw">0</b><span>Raw WPM</span></div>
+        <div class="tile"><b id="r-chars">0 / 0</b><span>Correct / wrong</span></div>
+        <div class="tile"><b id="r-time">0s</b><span>Time</span></div>
+      </div>
+      <div class="chartwrap" id="chartwrap">
+        <div class="lab">Speed over time</div>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="again" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button>
+        <span class="cap"><kbd>Enter</kbd> to start a new test</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var BASE = ('the of and to in is it you that he was for on are with as his they be at one have this from or had by hot but some what there we can out other were all your when up use word how said an each she which do their time if will way about many then them would write like so these her long make thing see him two has look more day could go come did my sound no most number who over know water than call first people may down side been now find any new work part take get place made live where after back little only round man year came show every good me give our under name very through just form much great think say help low line before turn cause same mean move right boy old too does tell set three want air well also play small end put home read hand port large spell add even land here must big high such follow act why ask men change went light kind off need house picture try us again animal point mother world near build self earth father head stand own page should country found answer school grow study still learn plant cover food sun four between state keep eye never last let thought city tree cross farm hard start might story saw far sea draw left late run press close night real life few north open seem together next white children begin got walk example ease paper group always music those both mark often letter until mile river car feet care second book carry took science eat room friend began idea fish mountain stop once base hear horse cut sure watch color face wood main enough plain girl usual young ready above ever red list though feel talk bird soon body dog family direct leave song measure door product black short class wind question happen complete ship area half rock order fire south problem piece told knew pass since top whole king space heard best hour better true during hundred five remember step early hold west ground interest reach fast sing listen six table travel less morning ten simple several toward war lay against pattern slow center love person money serve appear road map rain rule govern pull cold notice voice unit power town fine certain fly fall lead cry dark machine note wait plan figure star box field rest correct able pound done beauty drive stood contain front teach week final gave green quick develop ocean warm free minute strong special mind behind clear tail produce fact street inch nothing course stay wheel full force blue object decide surface deep moon island foot system busy test record boat common gold possible plane dry wonder laugh thousand ago ran check game shape hot miss brought heat snow tire bring yes distant fill east paint language among').split(' ');
+  var MED = 'bright simple garden window bridge planet yellow silver market thunder journey picture pattern history student teacher morning evening kitchen library machine network balance command connect country culture decide distance engine finger forest harvest island jacket kingdom lantern monitor mystery narrow orange package pocket quality rabbit season shadow spirit summer theory village weather winter'.split(' ');
+  var HARD = 'architecture atmosphere calculation challenge character collaborate communicate community competition complicated concentrate conclusion consequence considerable constitution development difference discovery distinguish electricity environment equipment essential experience explanation extraordinary foundation framework government imagination independent information instrument interesting investigate knowledge laboratory literature management mathematics mechanical microscope motivation necessary observation opportunity organization particular performance philosophy photograph population possibility practical preparation president probability production professional programming psychology punctuation reasonable recognize relationship responsible restaurant revolution satisfaction scientific separate significant situation structure successful technology temperature throughout transportation understanding university vocabulary whenever wilderness accomplish adventure brilliant calendar celebrate chocolate democracy dictionary enormous fascinating generation hurricane identical keyboard landscape magnificent navigation orchestra paragraph reflection skeleton telescope umbrella velocity wonderful'.split(' ');
+
+  var POOLS = {
+    easy: BASE.filter(function (w) { return w.length <= 5; }),
+    medium: BASE.filter(function (w) { return w.length >= 4; }).concat(MED),
+    hard: HARD
+  };
+  var HINTS = {
+    easy: 'Short, common words.',
+    medium: 'Everyday words of mixed length.',
+    hard: 'Long words with capitals and punctuation.'
+  };
+  var OPTS = {
+    words: [[10, '10'], [25, '25'], [50, '50'], [100, '100'], [0, '∞']],
+    time: [[0, 'Off'], [15, '15s'], [30, '30s'], [60, '60s'], [120, '120s']],
+    level: [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
+  };
+
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var wordsEl = $('words'), inp = $('inp'), stage = $('stage'), test = $('test'), results = $('results'), live = $('live');
+  var caret = document.createElement('div');
+  caret.className = 'caret';
+
+  var cfg = { words: 25, time: 0, level: 'medium' };
+  var saved = store.get('tempo-cfg', null);
+  if (saved) {
+    if (OPTS.words.some(function (o) { return o[0] === saved.words; })) cfg.words = saved.words;
+    if (OPTS.time.some(function (o) { return o[0] === saved.time; })) cfg.time = saved.time;
+    if (POOLS[saved.level]) cfg.level = saved.level;
+  }
+  if (cfg.words === 0 && cfg.time === 0) cfg.time = 60;
+
+  var words = [], wordEls = [], typed = [], committed = [], edited = [], fixPos = [];
+  var idx = 0, keys = 0, okKeys = 0, samples = [];
+  var started = false, finished = false, t0 = 0, timer = null;
+
+  /* ---------- options ---------- */
+  function buildSeg(key) {
+    var box = $('seg-' + key);
+    box.innerHTML = '';
+    OPTS[key].forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o[1];
+      b.dataset.v = String(o[0]);
+      b.addEventListener('click', function () { setCfg(key, o[0]); });
+      box.appendChild(b);
+    });
+  }
+  function syncSeg() {
+    ['words', 'time', 'level'].forEach(function (key) {
+      var btns = $('seg-' + key).children;
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('aria-pressed', btns[i].dataset.v === String(cfg[key]) ? 'true' : 'false');
+      }
+    });
+    $('lvlhint').textContent = HINTS[cfg.level];
+    var b = (store.get('tempo-best', {}))[bestKey()];
+    $('best').textContent = b ? b + ' WPM' : '—';
+  }
+  function bestKey() { return cfg.words + '-' + cfg.time + '-' + cfg.level; }
+  function setCfg(key, val) {
+    cfg[key] = val;
+    if (cfg.words === 0 && cfg.time === 0) {
+      if (key === 'words') cfg.time = 60; else cfg.words = 25;
+    }
+    store.set('tempo-cfg', cfg);
+    syncSeg();
+    reset();
+  }
+
+  /* ---------- words ---------- */
+  function gen(n) {
+    var pool = POOLS[cfg.level], out = [], prev = '', cap = cfg.level === 'hard';
+    for (var i = 0; i < n; i++) {
+      var w;
+      do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === prev && pool.length > 1);
+      prev = w;
+      if (cfg.level === 'hard') {
+        if (cap) { w = w.charAt(0).toUpperCase() + w.slice(1); cap = false; }
+        if (Math.random() < 0.2) {
+          if (Math.random() < 0.6) { w += ','; } else { w += '.'; cap = true; }
+        }
+      }
+      out.push(w);
+    }
+    return out;
+  }
+  function build() {
+    wordsEl.innerHTML = '';
+    wordEls = words.map(function (w, i) {
+      var s = document.createElement('span');
+      s.className = 'w';
+      for (var j = 0; j < w.length; j++) {
+        var c = document.createElement('span');
+        c.className = 'c';
+        c.textContent = w.charAt(j);
+        s.appendChild(c);
+      }
+      wordsEl.appendChild(s);
+      wordsEl.appendChild(document.createTextNode(' '));
+      return s;
+    });
+    wordsEl.appendChild(caret);
+  }
+  function paint(i) {
+    var el = wordEls[i];
+    if (!el) return;
+    var w = words[i], t = typed[i] || '';
+    while (el.children.length > w.length) el.removeChild(el.lastChild);
+    for (var j = 0; j < w.length; j++) {
+      el.children[j].className = j < t.length ? (t.charAt(j) === w.charAt(j) ? (committed[i] && t === w && !edited[i] ? 'c perf' : (fixPos[i] && fixPos[i][j] ? 'c fix' : 'c ok')) : 'c bad') : 'c';
+    }
+    for (var k = w.length; k < t.length; k++) {
+      var x = document.createElement('span');
+      x.className = 'c x';
+      x.textContent = t.charAt(k);
+      el.appendChild(x);
+    }
+    el.classList.toggle('err', !!committed[i] && t !== w);
+  }
+  function placeCaret() {
+    var el = wordEls[idx];
+    if (!el) { caret.style.display = 'none'; return; }
+    caret.style.display = '';
+    var t = typed[idx] || '', w = words[idx], ch, left;
+    if (t.length < w.length) { ch = el.children[t.length]; left = ch.offsetLeft; }
+    else { ch = el.children[el.children.length - 1]; left = ch.offsetLeft + ch.offsetWidth; }
+    var cs = getComputedStyle(wordsEl);
+    var fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight);
+    var ch2 = fs * 1.15;
+    caret.style.height = ch2 + 'px';
+    caret.style.left = left + 'px';
+    caret.style.top = (ch.offsetTop + (ch.offsetHeight - ch2) / 2) + 'px';
+    if (lh > 0) {
+      var line = Math.round(el.offsetTop / lh);
+      wordsEl.style.transform = 'translateY(' + (-Math.max(0, line - 1) * lh) + 'px)';
+    }
+  }
+
+  /* ---------- stats ---------- */
+  function calc(el) {
+    var mins = Math.max(el, 1) / 60, net = 0, ok = 0, bad = 0, typedCh = 0;
+    for (var i = 0; i <= idx && i < words.length; i++) {
+      var w = words[i], t = typed[i] || '';
+      if (!t && !committed[i]) continue;
+      var m = Math.min(w.length, t.length), mt = 0;
+      for (var j = 0; j < m; j++) if (t.charAt(j) === w.charAt(j)) mt++;
+      ok += mt;
+      bad += (m - mt) + Math.max(0, t.length - w.length) + (committed[i] ? Math.max(0, w.length - t.length) : 0);
+      typedCh += t.length + (committed[i] ? 1 : 0);
+      if (committed[i]) { if (t === w) net += w.length + 1; } else { net += mt; }
+    }
+    return { wpm: net / 5 / mins, raw: typedCh / 5 / mins, ok: ok, bad: bad, acc: keys ? okKeys / keys * 100 : 100 };
+  }
+  function fmt(s) {
+    s = Math.max(0, Math.floor(s));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function updateLive(el) {
+    $('c-time').textContent = cfg.time > 0 ? 'Time left' : 'Elapsed';
+    $('v-time').textContent = cfg.time > 0 ? fmt(Math.ceil(cfg.time - el)) : fmt(el);
+    $('v-wpm').textContent = started ? Math.round(calc(el).wpm) : 0;
+    $('v-words').textContent = cfg.words > 0 ? idx + '/' + cfg.words : idx;
+  }
+
+  /* ---------- flow ---------- */
+  function reset() {
+    clearInterval(timer);
+    started = false; finished = false; idx = 0; typed = []; committed = []; edited = []; fixPos = []; keys = 0; okKeys = 0; samples = []; t0 = 0;
+    words = gen(cfg.words > 0 ? cfg.words : 400);
+    build();
+    inp.value = '';
+    test.hidden = false; results.hidden = true; live.hidden = false;
+    document.body.classList.remove('running');
+    if (cv) { cancelAnimationFrame(raf); cv.style.display = 'none'; }
+    wordsEl.style.transform = 'translateY(0)';
+    updateLive(0);
+    placeCaret();
+    try { inp.focus({ preventScroll: true }); } catch (_) {}
+  }
+  function start() {
+    started = true;
+    t0 = performance.now();
+    document.body.classList.add('running');
+    timer = setInterval(tick, 100);
+  }
+  function tick() {
+    var el = (performance.now() - t0) / 1000;
+    if (cfg.time > 0 && el >= cfg.time) { finish(true); return; }
+    var sec = Math.floor(el);
+    if (sec > samples.length && sec >= 1) samples.push({ t: sec, wpm: calc(el).wpm });
+    updateLive(el);
+  }
+  function finish(byTime) {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    var el = (performance.now() - t0) / 1000;
+    if (byTime) el = cfg.time;
+    var r = calc(el);
+    var lastT = samples.length ? samples[samples.length - 1].t : 0;
+    if (el - lastT > 0.4) samples.push({ t: el, wpm: r.wpm });
+    document.body.classList.remove('running');
+    inp.value = '';
+
+    var wpm = Math.round(r.wpm);
+    $('r-wpm').textContent = wpm;
+    $('r-sub').textContent = 'words per minute · ' + idx + ' words · ' + cfg.level;
+    $('r-acc').textContent = Math.round(r.acc) + '%';
+    $('r-raw').textContent = Math.round(r.raw);
+    $('r-chars').textContent = r.ok + ' / ' + r.bad;
+    $('r-time').textContent = el < 60 ? Math.round(el) + 's' : fmt(el);
+
+    var bests = store.get('tempo-best', {});
+    var key = bestKey(), prev = bests[key] || 0;
+    var isBest = wpm > 0 && wpm > prev;
+    if (isBest) { bests[key] = wpm; store.set('tempo-best', bests); }
+    $('r-best').hidden = !(isBest && prev > 0);
+    syncSeg();
+
+    test.hidden = true; live.hidden = true; results.hidden = false;
+    drawChart();
+    confetti();
+    $('again').focus({ preventScroll: true });
+  }
+
+  function drawChart() {
+    var box = $('chart'), wrap = $('chartwrap');
+    box.innerHTML = '';
+    if (samples.length < 2) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    var W = box.clientWidth || 600, H = 170, L = 36, R = 8, T = 10, B = 24;
+    var peak = Math.max.apply(null, samples.map(function (s) { return s.wpm; }));
+    var max = Math.max(20, Math.ceil(peak / 20) * 20);
+    var tmax = samples[samples.length - 1].t;
+    var x = function (t) { return L + (W - L - R) * t / tmax; };
+    var y = function (v) { return T + (H - T - B) * (1 - v / max); };
+    var pts = samples.map(function (s) { return x(s.t).toFixed(1) + ',' + y(s.wpm).toFixed(1); });
+    var last = samples[samples.length - 1];
+    var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Words per minute over the length of the test">';
+    [0, max / 2, max].forEach(function (v) {
+      svg += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
+      svg += '<text class="ax" x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+    });
+    svg += '<text class="ax" x="' + L + '" y="' + (H - 6) + '" text-anchor="start">0s</text>';
+    svg += '<text class="ax" x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + Math.round(tmax) + 's</text>';
+    svg += '<path class="ar" d="M' + pts.join('L') + 'L' + x(tmax).toFixed(1) + ',' + y(0) + 'L' + x(samples[0].t).toFixed(1) + ',' + y(0) + 'Z"/>';
+    svg += '<path class="ln" d="M' + pts.join('L') + '"/>';
+    svg += '<circle class="dot" cx="' + x(last.t).toFixed(1) + '" cy="' + y(last.wpm).toFixed(1) + '" r="4.5"/>';
+    svg += '</svg>';
+    box.innerHTML = svg;
+  }
+
+  /* ---------- confetti ---------- */
+  var cv = null, raf = 0;
+  function confetti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.className = 'confetti';
+      cv.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(cv);
+    }
+    cancelAnimationFrame(raf);
+    var dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
+    cv.style.display = '';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cols = ['#0a84ff', '#30d158', '#ffd60a', '#ff453a', '#bf5af2', '#ff9f0a'];
+    var ps = [], i;
+    for (i = 0; i < 90; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.7, sp = 7 + Math.random() * 9;
+      ps.push({ x: W / 2 + (Math.random() - 0.5) * 120, y: H * 0.42, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, w: 6 + Math.random() * 5, h: 3 + Math.random() * 3,
+        c: cols[i % cols.length] });
+    }
+    var start = performance.now(), DUR = 2600;
+    (function frame(now) {
+      var t = now - start;
+      g.clearRect(0, 0, W, H);
+      if (t > DUR) { cv.style.display = 'none'; return; }
+      g.globalAlpha = t > DUR * 0.65 ? Math.max(0, 1 - (t - DUR * 0.65) / (DUR * 0.35)) : 1;
+      for (var k = 0; k < ps.length; k++) {
+        var p = ps[k];
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.3;
+        p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r);
+        g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        g.restore();
+      }
+      raf = requestAnimationFrame(frame);
+    })(start);
+  }
+
+  /* ---------- input ---------- */
+  inp.addEventListener('input', function (e) {
+    if (finished) { inp.value = ''; return; }
+    var v = inp.value;
+    if (!started && v.trim() === '') { inp.value = ''; return; }
+    if (!started) start();
+    var w = words[idx];
+    if (e.inputType && e.inputType.indexOf('delete') === 0) {
+      edited[idx] = true;
+      var ol = (typed[idx] || '').length;
+      fixPos[idx] = fixPos[idx] || [];
+      for (var q = v.length; q < ol; q++) fixPos[idx][q] = true;
+    }
+
+    if (v.charAt(v.length - 1) === ' ') {
+      var t = v.trim();
+      if (!t) { inp.value = ''; return; }
+      keys++;
+      if (t === w) okKeys++;
+      typed[idx] = t; committed[idx] = true;
+      paint(idx);
+      idx++;
+      inp.value = '';
+      if (idx >= words.length) { finish(false); return; }
+      paint(idx);
+      afterChange();
+      return;
+    }
+
+    if (v.length > w.length + 6) { v = v.slice(0, w.length + 6); inp.value = v; }
+    if (e.inputType === 'insertText' && e.data) {
+      for (var k = 0; k < e.data.length; k++) {
+        var pos = v.length - e.data.length + k;
+        keys++;
+        if (e.data.charAt(k) === w.charAt(pos)) okKeys++;
+      }
+    }
+    typed[idx] = v;
+    paint(idx);
+    if (cfg.words > 0 && idx === words.length - 1 && v === w) {
+      committed[idx] = true; idx++;
+      finish(false);
+      return;
+    }
+    afterChange();
+  });
+
+  function afterChange() {
+    placeCaret();
+    updateLive(started ? (performance.now() - t0) / 1000 : 0);
+  }
+
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Backspace' && inp.value === '' && idx > 0 && !finished && committed[idx - 1] && typed[idx - 1] !== words[idx - 1]) {
+      e.preventDefault();
+      var cur = idx;
+      idx--;
+      committed[idx] = false;
+      edited[idx] = true;
+      inp.value = typed[idx];
+      paint(cur); paint(idx);
+      afterChange();
+      requestAnimationFrame(function () { inp.setSelectionRange(inp.value.length, inp.value.length); });
+    }
+  });
+  inp.addEventListener('focus', function () { stage.classList.remove('unfocused'); });
+  inp.addEventListener('blur', function () { stage.classList.add('unfocused'); });
+  stage.addEventListener('mousedown', function (e) { e.preventDefault(); inp.focus(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); reset(); return; }
+    if (finished) {
+      if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); reset(); }
+      return;
+    }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== inp) inp.focus();
+  });
+  $('restart').addEventListener('click', reset);
+  $('again').addEventListener('click', reset);
+  window.addEventListener('resize', function () { if (!finished) placeCaret(); else drawChart(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!finished) placeCaret(); });
+
+  buildSeg('words'); buildSeg('time'); buildSeg('level');
+  syncSeg();
+  reset();
+})();
+</script>
+
+</body>
+</html>
