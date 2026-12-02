@@ -7,11 +7,30 @@
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://theshadowninjagmd.github.io/typing-test/)
 <!-- badges:end -->
 
-> A simple typing test in html
+> Tempo", a browser typing speed test with selectable word count, time limit and difficulty, live WPM and a results screen with a speed-over-time chart.
 
-## Overview
+<!-- features:begin -->
+## Key Features
 
-A simple typing test in html
+- **Tempo typing test**: Choose the number of words, a time limit and a difficulty level.
+- **Three word pools**: Common words, medium words and harder, longer words.
+- **Live stats**: Time, WPM and word count update as you type.
+- **Per-character feedback**: Clean, corrected and wrong characters are colour-coded, with a moving caret.
+- **Results screen**: WPM (with a "New best" badge), accuracy, raw WPM, characters and time.
+- **Speed chart**: A line chart of your speed over the test.
+- **Best per setting**: Your best score is shown for the settings you chose.
+- **Keyboard flow**: Esc restarts; Enter starts a new test from the results screen.
+
+### How to use
+
+1. Pick words, time limit and difficulty.
+2. Click the text area (or just start typing) and type the words shown.
+3. Esc restarts; check your WPM, accuracy and chart afterwards.
+
+### Requirements
+
+Runs in the browser. The page loads the Inter font from Google Fonts.
+<!-- features:end -->
 
 ## Tech Stack
 
