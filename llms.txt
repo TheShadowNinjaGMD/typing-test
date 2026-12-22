@@ -1,0 +1,22 @@
+# Typing Test
+
+> Tempo", a browser typing speed test with selectable word count, time limit and difficulty, live WPM and a results screen with a speed-over-time chart.
+
+Typing Test is a free, open-source web app that runs in the browser by TheShadowNinjaGMD.
+
+## Links
+
+- [Source code](https://github.com/TheShadowNinjaGMD/typing-test): the repository, including the README and licence
+- [Live version](https://theshadowninjagmd.github.io/typing-test/): runs in the browser, no install
+- [More projects by TheShadowNinjaGMD](https://theshadowninjagmd.github.io/): portfolio of apps, games and tools
+
+## Features
+
+- Tempo typing test: Choose the number of words, a time limit and a difficulty level.
+- Three word pools: Common words, medium words and harder, longer words.
+- Live stats: Time, WPM and word count update as you type.
+- Per-character feedback: Clean, corrected and wrong characters are colour-coded, with a moving caret.
+- Results screen: WPM (with a "New best" badge), accuracy, raw WPM, characters and time.
+- Speed chart: A line chart of your speed over the test.
+- Best per setting: Your best score is shown for the settings you chose.
+- Keyboard flow: Esc restarts; Enter starts a new test from the results screen.
